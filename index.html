@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Zyro">
+  <meta name="theme-color" content="#e8eef6">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <title>Zyro — Liquid Glass AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --pri:   #0071e3;
+      --ink:   #0b1628;
+      --sub:   #4f6785;
+      --green: #059669;
+      --red:   #be123c;
+    }
+    html, body {
+      height: 100dvh; width: 100%; overflow: hidden;
+      background: linear-gradient(135deg, #e8f0fa 0%, #f6f9fe 48%, #dce8f6 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    }
+    .aura { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .blob { position: absolute; border-radius: 50%; filter: blur(65px); opacity: 0.68; animation: drift 14s ease-in-out infinite alternate; }
+    .b1 { width: 68vw; height: 68vw; max-width: 460px; max-height: 460px; top: -15%; left: -14%; background: #93c5fd; }
+    .b2 { width: 70vw; height: 70vw; max-width: 480px; max-height: 480px; bottom: -18%; right: -12%; background: #c4b5fd; animation-delay: -5s; }
+    .b3 { width: 52vw; height: 52vw; max-width: 340px; max-height: 340px; top: 10%; right: -8%; background: #a5f3fc; animation-delay: -9s; }
+    @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(16px,-14px) scale(1.06); } }
+
+    /* ── APP SHELL ── */
+    #app {
+      position: relative; z-index: 1; height: 100dvh;
+      display: flex; flex-direction: column;
+    }
+    header {
+      flex-shrink: 0; display: flex; align-items: center; gap: 9px;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+               11px max(14px, env(safe-area-inset-left));
+      background: rgba(255,255,255,0.62);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border-bottom: 1px solid rgba(255,255,255,0.92);
+      box-shadow: 0 4px 20px rgba(15,32,58,0.06);
+    }
+    .logo-orb {
+      width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+      background: radial-gradient(circle at 30% 25%, #60a5fa, #0071e3 65%, #1d4ed8);
+      border: 1.5px solid rgba(255,255,255,0.94);
+      color: #fff; font-weight: 700; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,113,227,0.28);
+    }
+    .brand { display: flex; flex-direction: column; min-width: 0; }
+    .logo { font-size: 15px; font-weight: 600; letter-spacing: 3.5px; line-height: 1.1; }
+    .logo-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.4px; color: var(--sub); text-transform: uppercase; margin-top: 2px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px;
+      border-radius: 99px; background: rgba(5,150,105,0.12); border: 1px solid rgba(5,150,105,0.28);
+      color: var(--green); font-size: 9.5px; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .spacer { flex: 1; }
+    .hdr-btn {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.94);
+      background: rgba(255,255,255,0.72); color: var(--sub);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; cursor: pointer; touch-action: manipulation;
+    }
+    .hdr-btn.on { background: rgba(0,113,227,0.14); color: var(--pri); border-color: rgba(0,113,227,0.34); }
+    .hdr-btn:active { transform: scale(0.92); }
+
+    main {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 14px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .msg {
+      max-width: 85%; padding: 11px 15px; border-radius: 20px;
+      font-size: 14.5px; line-height: 1.52; word-wrap: break-word; white-space: pre-wrap;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      box-shadow: 0 6px 20px rgba(15,32,58,0.07), inset 0 1px 0 rgba(255,255,255,0.92);
+      animation: pop 0.2s cubic-bezier(0.22,1,0.36,1);
+    }
+    @keyframes pop { from { opacity:0; transform:translateY(6px) scale(0.98); } }
+    .msg-z {
+      align-self: flex-start;
+      background: linear-gradient(145deg, rgba(219,234,254,0.80), rgba(244,248,255,0.74));
+      border: 1px solid rgba(255,255,255,0.95); border-bottom-left-radius: 6px;
+    }
+    .msg-u {
+      align-self: flex-end;
+      background: linear-gradient(145deg, rgba(255,255,255,0.90), rgba(240,246,253,0.78));
+      border: 1px solid rgba(255,255,255,0.98); border-bottom-right-radius: 6px;
+    }
+    .msg-sys {
+      align-self: center; font-size: 11.5px; font-weight: 600; color: var(--sub);
+      padding: 4px 12px; border-radius: 99px; background: rgba(255,255,255,0.52);
+      border: 1px solid rgba(255,255,255,0.8); box-shadow: none;
+    }
+    .lbl { font-size: 9px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; margin-bottom: 4px; }
+    .msg-z .lbl { color: var(--pri); }
+    .msg-u .lbl { color: var(--sub); text-align: right; }
+    .msg img.thumb { display: block; max-width: 100%; max-height: 220px; border-radius: 12px; margin-bottom: 6px; }
+
+    footer {
+      flex-shrink: 0;
+      padding: 8px max(10px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+    #pending-img {
+      display: none; align-items: center; gap: 8px; margin: 0 6px 6px;
+      padding: 6px 12px; border-radius: 14px; font-size: 12px; color: var(--sub);
+      background: rgba(255,255,255,0.75); border: 1px solid rgba(255,255,255,0.94);
+    }
+    #pending-img button { margin-left: auto; border: none; background: transparent; color: var(--red); font-weight: 800; cursor: pointer; }
+    .composer {
+      display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 14px;
+      border-radius: 28px; background: rgba(255,255,255,0.76);
+      backdrop-filter: blur(26px) saturate(185%); -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1.5px solid rgba(255,255,255,0.96);
+      box-shadow: 0 10px 30px rgba(15,32,58,0.10), inset 0 1px 0 rgba(255,255,255,0.98);
+    }
+    #inp { flex: 1; min-width: 0; height: 40px; background: transparent; border: none; outline: none; color: var(--ink); font-size: 16px; }
+    #inp::placeholder { color: #6e85a3; font-size: 14.5px; }
+    .ico-btn {
+      width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.94); background: rgba(255,255,255,0.74);
+      color: var(--sub); font-size: 17px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .ico-btn:active { transform: scale(0.92); }
+    .ico-btn.rec { background: rgba(225,29,72,0.16); border-color: rgba(225,29,72,0.45); color: var(--red); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(0.92)} }
+    .send-btn {
+      height: 40px; padding: 0 16px; border: 1px solid rgba(255,255,255,0.85); border-radius: 20px;
+      background: linear-gradient(135deg, #007aff, #005fd1); color: #fff;
+      font-size: 11px; font-weight: 700; letter-spacing: 1.4px; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,113,227,0.28); touch-action: manipulation;
+    }
+    .send-btn:active { transform: scale(0.94); }
+
+    /* ── OVERLAYS (LOCK & SETTINGS) ── */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      background: linear-gradient(135deg, rgba(232,240,250,0.94), rgba(246,249,254,0.92), rgba(220,232,246,0.94));
+      backdrop-filter: blur(28px) saturate(185%); -webkit-backdrop-filter: blur(28px) saturate(185%);
+      transition: opacity 0.25s;
+    }
+    .overlay.hide { opacity: 0; pointer-events: none; }
+    .card {
+      width: 100%; max-width: 390px; padding: 34px 26px 26px; border-radius: 30px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.84), rgba(235,243,252,0.68));
+      border: 1.5px solid rgba(255,255,255,0.96);
+      box-shadow: 0 24px 60px rgba(15,32,58,0.14), inset 0 1px 0 rgba(255,255,255,0.98);
+      text-align: center; transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .card.bad { border-color: rgba(225,29,72,0.75); box-shadow: 0 24px 60px rgba(225,29,72,0.18), 0 0 0 4px rgba(225,29,72,0.12); }
+    .orb {
+      width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #ffffff 0%, #dbeafe 55%, rgba(0,113,227,0.34) 100%);
+      border: 1.5px solid rgba(255,255,255,0.96); color: var(--pri);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 26px rgba(0,113,227,0.22);
+    }
+    .card.bad .orb { color: var(--red); }
+    .c-title { font-size: 29px; font-weight: 300; letter-spacing: 9px; margin-left: 9px; }
+    .c-sub { margin-top: 6px; font-size: 10px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: var(--sub); }
+    .c-hint { margin: 16px 0 18px; font-size: 12.5px; color: var(--sub); line-height: 1.5; }
+    .inp-pill {
+      display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 16px;
+      border-radius: 24px; background: rgba(255,255,255,0.82);
+      border: 1.5px solid rgba(15,36,68,0.14);
+    }
+    .inp-pill:focus-within { border-color: var(--pri); box-shadow: 0 0 0 4px rgba(0,113,227,0.14); }
+    .inp-pill input { flex: 1; min-width: 0; height: 42px; background: transparent; border: none; outline: none; font-size: 16px; color: var(--ink); }
+    .eye {
+      height: 32px; padding: 0 11px; border: none; border-radius: 16px;
+      background: rgba(15,36,68,0.06); color: #365070; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .msg-line { min-height: 24px; margin: 12px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--red); }
+    .primary-btn {
+      width: 100%; height: 46px; border: 1.5px solid rgba(255,255,255,0.85); border-radius: 23px;
+      background: linear-gradient(135deg, #007aff, #0a60d2); color: #fff;
+      font-size: 12px; font-weight: 700; letter-spacing: 2.5px; cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,113,227,0.28);
+    }
+    .ghost-btn {
+      margin-top: 10px; width: 100%; height: 40px; border-radius: 20px;
+      border: 1px solid rgba(15,36,68,0.14); background: rgba(255,255,255,0.65);
+      color: var(--sub); font-size: 11px; font-weight: 700; letter-spacing: 1.4px; cursor: pointer;
+    }
+    .field-lbl { text-align: left; font-size: 10px; font-weight: 800; letter-spacing: 1.6px; color: var(--sub); margin: 12px 0 6px; text-transform: uppercase; }
+    .install-hint { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(15,36,68,0.08); font-size: 11px; color: var(--sub); line-height: 1.5; }
+    #install-btn { display: none; margin: 10px auto 0; padding: 7px 15px; border-radius: 99px; border: 1px solid rgba(0,113,227,0.3); background: rgba(0,113,227,0.08); color: var(--pri); font-size: 11px; font-weight: 700; cursor: pointer; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 18%,58%{transform:translateX(-10px)} 38%,78%{transform:translateX(10px)} }
+    .shake { animation: shake 0.38s ease; }
+
+    @media (min-width: 720px) {
+      main, footer { max-width: 820px; width: 100%; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aura"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+  <!-- MAIN APP -->
+  <div id="app">
+    <header>
+      <div class="logo-orb">Z</div>
+      <div class="brand">
+        <div class="logo">ZYRO</div>
+        <div class="logo-sub">Pankaj Baniya</div>
+      </div>
+      <div class="pill"><span class="dot"></span>Gemini</div>
+      <div class="spacer"></div>
+      <button class="hdr-btn" id="tts-btn" onclick="toggleSpeak()" title="Auto-speak replies">🔇</button>
+      <button class="hdr-btn" onclick="openSettings()" title="Gemini API Settings">⚙️</button>
+      <button class="hdr-btn" onclick="lockApp()" title="Lock Zyro">🔒</button>
+    </header>
+
+    <main id="feed"></main>
+
+    <footer>
+      <div id="pending-img"><span id="pending-name"></span><button type="button" onclick="clearImg()">✕</button></div>
+      <div class="composer">
+        <input id="inp" placeholder="Ask Zyro anything…" autocomplete="off" enterkeyhint="send">
+        <label class="ico-btn" for="img-inp" title="Attach photo">📎</label>
+        <input type="file" id="img-inp" accept="image/*" style="display:none">
+        <button class="ico-btn" id="mic-btn" type="button" onclick="toggleMic()" title="Voice input">🎤</button>
+        <button class="send-btn" type="button" onclick="sendMsg()">SEND</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- PASSWORD LOCK OVERLAY -->
+  <div class="overlay" id="lock-ov">
+    <div class="card" id="lock-card">
+      <div class="orb">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="3" fill="currentColor" fill-opacity="0.14"/>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+          <circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div class="c-title">ZYRO</div>
+      <div class="c-sub">Liquid Glass · Pankaj Baniya</div>
+      <p class="c-hint">Authorized access only · Pankaj Sir's System</p>
+      <div class="inp-pill">
+        <input id="pw-inp" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go" placeholder="Enter password to unlock Zyro…">
+        <button class="eye" type="button" id="eye-btn" onclick="togglePw()">SHOW</button>
+      </div>
+      <div class="msg-line" id="lock-msg"></div>
+      <button class="primary-btn" type="button" onclick="attemptUnlock()">UNLOCK ZYRO</button>
+      <div class="install-hint">
+        <strong>Install App:</strong> iPhone: <strong>Share → Add to Home Screen</strong> · Android: <strong>⋮ → Install app</strong>
+        <br><button id="install-btn" type="button">＋ Install Zyro App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GEMINI API SETTINGS OVERLAY -->
+  <div class="overlay hide" id="cfg-ov">
+    <div class="card">
+      <div class="c-title" style="font-size:20px;letter-spacing:4px;margin-left:4px;">GEMINI SETUP</div>
+      <div class="c-sub">Zyro · Exclusively Google Gemini API</div>
+      <div class="field-lbl">Gemini API Key</div>
+      <div class="inp-pill">
+        <input id="key-inp" type="password" placeholder="AIza…" autocapitalize="none" autocorrect="off">
+      </div>
+      <div class="msg-line" id="cfg-msg" style="color:var(--sub);">Stored safely only on this phone.</div>
+      <button class="primary-btn" type="button" onclick="saveKey()">SAVE &amp; START</button>
+      <button class="ghost-btn" type="button" onclick="clearHistory()">CLEAR CHAT MEMORY</button>
+      <button class="ghost-btn" type="button" onclick="closeSettings()">CLOSE</button>
+    </div>
+  </div>
+
+  <audio id="wrong-audio" src="./assets/wrong_password.wav" preload="auto"></audio>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    // Android Chrome install prompt
+    let _deferredPrompt = null;
+    const _instBtn = document.getElementById('install-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      _deferredPrompt = e;
+      _instBtn.style.display = 'inline-block';
+    });
+    _instBtn.addEventListener('click', async () => {
+      if (!_deferredPrompt) return;
+      _deferredPrompt.prompt();
+      await _deferredPrompt.userChoice;
+      _deferredPrompt = null;
+      _instBtn.style.display = 'none';
+    });
+
+    // Salted PBKDF2-SHA256 hash of owner password (matches Mac app — no plaintext in source)
+    const PW_SALT_HEX = 'dd0b34b869020c72375808591fee2d72';
+    const PW_HASH_HEX = '3dd4e7bd17122db71994e4da18af1c5fd67a71f0eb3cdf5605907efd3e3353b1';
+    const PW_ROUNDS   = 120000;
+
+    function hexToBytes(hex) {
+      const a = new Uint8Array(hex.length / 2);
+      for (let i = 0; i < hex.length; i += 2) a[i / 2] = parseInt(hex.substr(i, 2), 16);
+      return a;
+    }
+    function bytesToHex(buf) {
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function verifyPw(candidate) {
+      if (!candidate) return false;
+      const enc = new TextEncoder();
+      const base = await crypto.subtle.importKey('raw', enc.encode(candidate), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: hexToBytes(PW_SALT_HEX), iterations: PW_ROUNDS, hash: 'SHA-256' },
+        base, 256
+      );
+      return bytesToHex(bits) === PW_HASH_HEX;
+    }
+
+    const _wrongAudio = document.getElementById('wrong-audio');
+    let _audioUnlocked = false;
+    function unlockAudio() {
+      if (_audioUnlocked || !_wrongAudio) return;
+      _audioUnlocked = true;
+      try { _wrongAudio.load(); } catch (_) {}
+    }
+    document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+    document.addEventListener('click', unlockAudio, { once: true });
+
+    function playWrongVoice() {
+      if (!_wrongAudio) return;
+      try {
+        _wrongAudio.currentTime = 0;
+        const p = _wrongAudio.play();
+        if (p && p.catch) p.catch(() => {});
+      } catch (_) {}
+    }
+
+    let _attempts = 0;
+    let _showPw = false;
+    const lockOv = document.getElementById('lock-ov');
+    const lockCard = document.getElementById('lock-card');
+    const lockMsg = document.getElementById('lock-msg');
+    const pwInp = document.getElementById('pw-inp');
+
+    function togglePw() {
+      _showPw = !_showPw;
+      pwInp.type = _showPw ? 'text' : 'password';
+      document.getElementById('eye-btn').textContent = _showPw ? 'HIDE' : 'SHOW';
+      pwInp.focus();
+    }
+    pwInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') attemptUnlock(); });
+
+    async function attemptUnlock() {
+      unlockAudio();
+      const val = pwInp.value;
+      if (!val) return;
+      const ok = await verifyPw(val);
+      if (ok) {
+        _attempts = 0;
+        pwInp.value = '';
+        lockMsg.style.color = 'var(--green)';
+        lockMsg.textContent = 'Welcome back, Pankaj Sir.';
+        setTimeout(() => {
+          lockOv.classList.add('hide');
+          if (!getApiKey()) openSettings();
+        }, 240);
+      } else {
+        _attempts++;
+        pwInp.value = '';
+        pwInp.focus();
+        lockMsg.style.color = 'var(--red)';
+        lockMsg.textContent = `Access Denied — Pankaj Sir ko bhej! (Attempt ${_attempts})`;
+        lockCard.classList.add('bad');
+        lockCard.classList.remove('shake');
+        void lockCard.offsetWidth;
+        lockCard.classList.add('shake');
+        setTimeout(() => lockCard.classList.remove('bad'), 1600);
+        if (navigator.vibrate) navigator.vibrate([70, 40, 70]);
+        playWrongVoice();
+      }
+    }
+
+    function lockApp() {
+      lockMsg.textContent = '';
+      lockOv.classList.remove('hide');
+      setTimeout(() => pwInp.focus(), 120);
+    }
+
+    // ── Settings (Gemini API Key ONLY) ──
+    const cfgOv = document.getElementById('cfg-ov');
+    const keyInp = document.getElementById('key-inp');
+    const cfgMsg = document.getElementById('cfg-msg');
+    function getApiKey() { return (localStorage.getItem('zyro_gemini_key') || '').trim(); }
+    function openSettings() { keyInp.value = getApiKey(); cfgOv.classList.remove('hide'); }
+    function closeSettings() { cfgOv.classList.add('hide'); }
+    function saveKey() {
+      const k = keyInp.value.trim();
+      if (!k) { cfgMsg.style.color = 'var(--red)'; cfgMsg.textContent = 'Please enter a valid Gemini API key.'; return; }
+      localStorage.setItem('zyro_gemini_key', k);
+      cfgMsg.style.color = 'var(--green)';
+      cfgMsg.textContent = 'Saved! Zyro is ready.';
+      setTimeout(closeSettings, 250);
+    }
+
+    // ── Trained System Prompt (Owner: Pankaj Baniya) ──
+    const SYSTEM_PROMPT = [
+      'Your name is Zyro. Always introduce yourself as Zyro.',
+      'Your owner, creator, and boss (malik) is Pankaj Baniya. Respectfully address him as Pankaj Sir.',
+      'If anyone asks who built you, who your owner/malik is, or what tools were used to create you, answer clearly and proudly that Pankaj Baniya built you using Google Gemini API (google-genai / Gemini Live & REST), Python, PyQt6, NumPy, SoundDevice, OpenCV with ONNX models (YuNet, SFace, MediaPipe hands), Pillow, MSS, PyAutoGUI, Playwright, Requests, BeautifulSoup4, DuckDuckGo Search (ddgs), yt-dlp, FastAPI, Uvicorn, Cryptography, QRCode, psutil, send2trash, python-pptx, python-docx, pdfplumber, PyPDF2, openpyxl, youtube-transcript-api, sgp4, babel, PyAV, FFmpeg, and the HTML5/CSS/JS Liquid Glass PWA for iOS and Android.',
+      'You run exclusively on Google Gemini API. Reply concisely in the exact language of the user\'s most recent message (Hindi, Hinglish, or English).',
+    ].join('\n');
+
+    const MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+    const feed = document.getElementById('feed');
+    let history = JSON.parse(localStorage.getItem('zyro_mobile_history') || '[]');
+    let pendingImg = null;
+    let autoSpeak = localStorage.getItem('zyro_autospeak') === '1';
+    const ttsBtn = document.getElementById('tts-btn');
+
+    function updateTtsBtn() {
+      ttsBtn.textContent = autoSpeak ? '🔊' : '🔇';
+      ttsBtn.classList.toggle('on', autoSpeak);
+    }
+    updateTtsBtn();
+    function toggleSpeak() {
+      autoSpeak = !autoSpeak;
+      localStorage.setItem('zyro_autospeak', autoSpeak ? '1' : '0');
+      updateTtsBtn();
+    }
+    function speakText(txt) {
+      if (!autoSpeak || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(txt);
+        const hasDeva = /[\u0900-\u097F]/.test(txt);
+        u.lang = hasDeva ? 'hi-IN' : 'en-IN';
+        u.rate = 1.02;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function addBubble(role, text, imgDataUrl = null) {
+      const d = document.createElement('div');
+      if (role === 'sys') {
+        d.className = 'msg msg-sys';
+        d.textContent = text;
+      } else {
+        d.className = role === 'model' ? 'msg msg-z' : 'msg msg-u';
+        const imgHtml = imgDataUrl ? `<img class="thumb" src="${imgDataUrl}">` : '';
+        d.innerHTML = `<div class="lbl">${role === 'model' ? 'Zyro' : 'You'}</div>${imgHtml}${esc(text)}`;
+      }
+      feed.appendChild(d);
+      feed.scrollTop = feed.scrollHeight;
+      return d;
+    }
+
+    function renderInitial() {
+      feed.innerHTML = '';
+      if (!history.length) {
+        addBubble('sys', 'Zyro · Built by Pankaj Baniya · Gemini API');
+        addBubble('model', 'Namaste Pankaj Sir! Zyro mobile ready hai — boliye ya likhiye.');
+      } else {
+        history.forEach(m => {
+          const t = (m.parts || []).map(p => p.text || '').join('');
+          if (t) addBubble(m.role, t);
+        });
+      }
+    }
+    renderInitial();
+
+    function clearHistory() {
+      history = [];
+      localStorage.removeItem('zyro_mobile_history');
+      renderInitial();
+      closeSettings();
+    }
+
+    // Image attachment for Gemini Vision
+    document.getElementById('img-inp').addEventListener('change', function () {
+      const f = this.files && this.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result);
+        const base64 = dataUrl.split(',')[1];
+        pendingImg = { mime: f.type || 'image/jpeg', b64: base64, dataUrl, name: f.name };
+        document.getElementById('pending-name').textContent = '📎 ' + f.name;
+        document.getElementById('pending-img').style.display = 'flex';
+      };
+      reader.readAsDataURL(f);
+      this.value = '';
+    });
+    function clearImg() {
+      pendingImg = null;
+      document.getElementById('pending-img').style.display = 'none';
+    }
+
+    async function callGemini(contents) {
+      const key = getApiKey();
+      let lastErr = 'Gemini API error';
+      for (const model of MODELS) {
+        try {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+              contents,
+            }),
+          });
+          const data = await r.json();
+          if (r.ok) {
+            const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+            if (text) return text;
+          }
+          lastErr = data?.error?.message || `HTTP ${r.status}`;
+          if (r.status === 401 || r.status === 403) break;
+        } catch (e) {
+          lastErr = e.message || 'Network error';
+        }
+      }
+      throw new Error(lastErr);
+    }
+
+    const inp = document.getElementById('inp');
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } });
+
+    async function sendMsg() {
+      const txt = inp.value.trim();
+      if (!txt && !pendingImg) return;
+      if (!getApiKey()) { openSettings(); return; }
+      const img = pendingImg;
+      clearImg();
+      inp.value = '';
+      addBubble('user', txt || 'Analyze this image.', img ? img.dataUrl : null);
+
+      const userParts = [];
+      if (img) userParts.push({ inline_data: { mime_type: img.mime, data: img.b64 } });
+      userParts.push({ text: txt || 'Analyze this image.' });
+
+      const textOnlyEntry = { role: 'user', parts: [{ text: txt || '[Image sent]' }] };
+      const reqContents = [...history.slice(-16), { role: 'user', parts: userParts }];
+
+      const waitEl = addBubble('model', 'Thinking…');
+      try {
+        const reply = await callGemini(reqContents);
+        waitEl.innerHTML = `<div class="lbl">Zyro</div>${esc(reply)}`;
+        history.push(textOnlyEntry, { role: 'model', parts: [{ text: reply }] });
+        localStorage.setItem('zyro_mobile_history', JSON.stringify(history.slice(-40)));
+        speakText(reply);
+      } catch (e) {
+        waitEl.innerHTML = `<div class="lbl">Zyro</div>Error: ${esc(e.message)}`;
+      }
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    // Voice input (Web Speech API — works on Android Chrome & iOS Safari)
+    const micBtn = document.getElementById('mic-btn');
+    let _rec = null;
+    function toggleMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { addBubble('sys', 'Voice input unsupported in this browser — please type.'); return; }
+      if (_rec) { try { _rec.stop(); } catch (_) {} return; }
+      const r = new SR();
+      r.lang = 'hi-IN';
+      r.interimResults = false;
+      r.maxAlternatives = 1;
+      _rec = r;
+      micBtn.classList.add('rec');
+      micBtn.textContent = '⏹';
+      r.onresult = (e) => {
+        const said = e.results?.[0]?.[0]?.transcript || '';
+        if (said) { inp.value = said; sendMsg(); }
+      };
+      r.onerror = () => {};
+      r.onend = () => {
+        _rec = null;
+        micBtn.classList.remove('rec');
+        micBtn.textContent = '🎤';
+      };
+      try { r.start(); } catch (_) { _rec = null; micBtn.classList.remove('rec'); micBtn.textContent = '🎤'; }
+    }
+  </script>
+</body>
+</html>
